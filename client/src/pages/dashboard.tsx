@@ -90,20 +90,21 @@ export default function Dashboard() {
   return (
     <>
       {/* Header */}
-      <header className="bg-surface shadow-sm border-b border-gray-200 px-6 py-4">
-        <div className="flex items-center justify-between">
+      <header className="bg-surface shadow-sm border-b border-gray-200 px-4 sm:px-6 py-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
           <div>
-            <h2 className="text-2xl font-bold text-secondary">Production Dashboard</h2>
-            <p className="text-gray-600 mt-1">Monitor your mortice lock manufacturing workflow</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-secondary">Production Dashboard</h2>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base">Monitor your mortice lock manufacturing workflow</p>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center justify-between sm:justify-end space-x-4">
             <Link href="/new-order">
               <Button className="bg-primary hover:bg-primary-dark text-white">
                 <Plus className="mr-2" size={16} />
-                New Order
+                <span className="hidden sm:inline">New Order</span>
+                <span className="sm:hidden">New</span>
               </Button>
             </Link>
-            <div className="flex items-center space-x-2 text-gray-600">
+            <div className="hidden sm:flex items-center space-x-2 text-gray-600">
               <User size={20} />
               <span>Admin User</span>
             </div>
@@ -112,9 +113,9 @@ export default function Dashboard() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-6">
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center">
@@ -180,7 +181,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Workflow Visualization */}
           <div className="lg:col-span-2">
             <Card>
@@ -291,23 +292,23 @@ export default function Dashboard() {
         </div>
 
         {/* Orders Table */}
-        <Card className="mt-8">
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex items-center justify-between">
+        <Card className="mt-6 sm:mt-8">
+          <div className="p-4 sm:p-6 border-b border-gray-200">
+            <div className="flex flex-col space-y-4 sm:space-y-0 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="text-lg font-semibold text-secondary">Active Production Orders</h3>
-              <div className="flex items-center space-x-4">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-4">
                 <div className="relative">
                   <Input
                     type="text"
                     placeholder="Search orders..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 py-2"
+                    className="pl-10 pr-4 py-2 w-full sm:w-auto"
                   />
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                 </div>
                 <Select value={stageFilter} onValueChange={setStageFilter}>
-                  <SelectTrigger className="w-40">
+                  <SelectTrigger className="w-full sm:w-40">
                     <SelectValue placeholder="All Stages" />
                   </SelectTrigger>
                   <SelectContent>
@@ -324,17 +325,45 @@ export default function Dashboard() {
             </div>
           </div>
           
-          <div className="overflow-x-auto">
+          {/* Mobile View - Cards */}
+          <div className="block sm:hidden">
+            <div className="space-y-4 p-4">
+              {filteredOrders.map((order) => (
+                <div key={order.id} className="border border-gray-200 rounded-lg p-4 bg-white">
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="font-medium text-secondary">{order.orderNumber}</span>
+                    <Badge className={getStageColor(order.currentStage)}>
+                      {getStageDisplay(order.currentStage)}
+                    </Badge>
+                  </div>
+                  <div className="space-y-1 text-sm">
+                    <div className="text-secondary font-medium">{order.customerName}</div>
+                    <div className="text-gray-500">{order.customerLocation}</div>
+                    <div className="text-gray-600">{getDesignName(order.designId)}</div>
+                    <div className="text-gray-600">
+                      {order.currentQuantity} / {order.originalQuantity} sets
+                      {order.rejectedQuantity > 0 && (
+                        <span className="text-red-600 ml-2">({order.rejectedQuantity} rejected)</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Desktop View - Table */}
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Design</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Current Stage</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Progress</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                  <th className="hidden lg:table-cell px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Design</th>
+                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
+                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stage</th>
+                  <th className="hidden lg:table-cell px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Progress</th>
+                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">

@@ -93,13 +93,13 @@ export default function CastingInventory() {
   return (
     <>
       {/* Header */}
-      <header className="bg-surface shadow-sm border-b border-gray-200 px-6 py-4">
-        <div className="flex items-center justify-between">
+      <header className="bg-surface shadow-sm border-b border-gray-200 px-4 sm:px-6 py-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
           <div>
-            <h2 className="text-2xl font-bold text-secondary">Casting Inventory</h2>
-            <p className="text-gray-600 mt-1">Manage casting stock levels and availability</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-secondary">Casting Inventory</h2>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base">Manage casting stock levels and availability</p>
           </div>
-          <Button className="bg-primary hover:bg-primary-dark text-white">
+          <Button className="bg-primary hover:bg-primary-dark text-white w-full sm:w-auto">
             <Plus className="mr-2" size={16} />
             Order Casting
           </Button>
@@ -107,7 +107,7 @@ export default function CastingInventory() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-6">
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6">
         {/* Alerts */}
         {outOfStockItems.length > 0 && (
           <Alert className="mb-6 border-red-200 bg-red-50">

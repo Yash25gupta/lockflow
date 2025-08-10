@@ -63,15 +63,15 @@ export default function NewOrder() {
   return (
     <>
       {/* Header */}
-      <header className="bg-surface shadow-sm border-b border-gray-200 px-6 py-4">
+      <header className="bg-surface shadow-sm border-b border-gray-200 px-4 sm:px-6 py-4">
         <div>
-          <h2 className="text-2xl font-bold text-secondary">Create New Order</h2>
-          <p className="text-gray-600 mt-1">Add a new manufacturing order to the system</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-secondary">Create New Order</h2>
+          <p className="text-gray-600 mt-1 text-sm sm:text-base">Add a new manufacturing order to the system</p>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-6">
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="max-w-2xl mx-auto">
           <Card>
             <CardHeader>

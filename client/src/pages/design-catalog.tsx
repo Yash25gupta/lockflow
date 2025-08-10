@@ -156,11 +156,11 @@ export default function DesignCatalog() {
   return (
     <>
       {/* Header */}
-      <header className="bg-surface shadow-sm border-b border-gray-200 px-6 py-4">
-        <div className="flex items-center justify-between">
+      <header className="bg-surface shadow-sm border-b border-gray-200 px-4 sm:px-6 py-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
           <div>
-            <h2 className="text-2xl font-bold text-secondary">Design Catalog</h2>
-            <p className="text-gray-600 mt-1">Manage mortice lock designs and specifications</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-secondary">Design Catalog</h2>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base">Manage mortice lock designs and specifications</p>
           </div>
           <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
             <DialogTrigger asChild>
