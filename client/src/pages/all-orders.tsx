@@ -5,14 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Eye, Edit, Search, Plus, List } from "lucide-react";
+import { Eye, Edit, Search, Plus, List, PackageCheck } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import OrderDetailModal from "@/components/order-detail-modal";
+import BatchUpdateModal from "@/components/batch-update-modal";
 import type { Order, Design } from "@shared/schema";
 
 export default function AllOrders() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [batchUpdateModal, setBatchUpdateModal] = useState<{designId: string, currentStage: string} | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
   const [activeTab, setActiveTab] = useState("active");
@@ -73,6 +75,33 @@ export default function AllOrders() {
 
   const activeOrders = orders.filter(o => o.currentStage !== "completed");
   const completedOrders = orders.filter(o => o.currentStage === "completed");
+
+  // Group orders by design and stage for batch processing
+  const getBatchEligibleGroups = () => {
+    const groups = new Map<string, {design: Design, stage: string, orders: Order[], totalQuantity: number}>();
+    
+    activeOrders.forEach(order => {
+      const design = designs.find(d => d.id === order.designId);
+      if (!design) return;
+      
+      const key = `${order.designId}-${order.currentStage}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          design,
+          stage: order.currentStage,
+          orders: [],
+          totalQuantity: 0
+        });
+      }
+      
+      const group = groups.get(key)!;
+      group.orders.push(order);
+      group.totalQuantity += order.currentQuantity;
+    });
+    
+    // Only return groups with more than 1 order or significant quantity
+    return Array.from(groups.values()).filter(group => group.orders.length > 1 || group.totalQuantity >= 10);
+  };
 
   return (
     <>
@@ -137,6 +166,41 @@ export default function AllOrders() {
           </div>
 
           <TabsContent value="active" className="space-y-4 sm:space-y-6">
+            {/* Batch Processing Section */}
+            {getBatchEligibleGroups().length > 0 && (
+              <Card className="bg-green-50 border-green-200">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <PackageCheck className="h-5 w-5 text-green-600" />
+                    <h3 className="font-medium text-green-900">Batch Processing Available</h3>
+                  </div>
+                  <p className="text-green-700 text-sm mb-4">
+                    Multiple orders for the same product can be processed together for efficiency.
+                  </p>
+                  <div className="space-y-3">
+                    {getBatchEligibleGroups().map((group, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-green-200">
+                        <div>
+                          <div className="font-medium">{group.design.name} ({group.design.finish})</div>
+                          <div className="text-sm text-gray-600">
+                            {group.orders.length} orders in {getStageDisplay(group.stage)} • {group.totalQuantity} total sets
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => setBatchUpdateModal({designId: group.design.id, currentStage: group.stage})}
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          <PackageCheck size={14} className="mr-1" />
+                          Batch Update
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Mobile View - Cards */}
             <div className="block sm:hidden space-y-4">
               {filteredOrders.map((order) => (
@@ -350,6 +414,16 @@ export default function AllOrders() {
         <OrderDetailModal
           orderId={selectedOrderId}
           onClose={() => setSelectedOrderId(null)}
+        />
+      )}
+
+      {/* Batch Update Modal */}
+      {batchUpdateModal && (
+        <BatchUpdateModal
+          designId={batchUpdateModal.designId}
+          currentStage={batchUpdateModal.currentStage}
+          open={!!batchUpdateModal}
+          onOpenChange={(open) => !open && setBatchUpdateModal(null)}
         />
       )}
     </>

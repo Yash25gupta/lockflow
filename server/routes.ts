@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertDesignSchema, insertOrderSchema, insertCastingInventorySchema, insertCustomerSchema, updateOrderStageSchema, reprocessRejectedSchema } from "@shared/schema";
+import { insertDesignSchema, insertOrderSchema, insertCastingInventorySchema, insertCustomerSchema, updateOrderStageSchema, reprocessRejectedSchema, batchUpdateOrdersSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Designs
@@ -243,6 +243,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete order" });
+    }
+  });
+
+  // Batch update orders
+  app.post("/api/orders/batch-update", async (req, res) => {
+    try {
+      const validatedData = batchUpdateOrdersSchema.parse(req.body);
+      const updatedOrders = await storage.batchUpdateOrders(validatedData);
+      res.json(updatedOrders);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid batch update data" });
+    }
+  });
+
+  // Get orders by design and stage for batch preview
+  app.get("/api/orders/batch-preview/:designId/:stage", async (req, res) => {
+    try {
+      const orders = await storage.getOrdersByDesignAndStage(req.params.designId, req.params.stage);
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch batch preview" });
     }
   });
 

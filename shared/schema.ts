@@ -100,6 +100,14 @@ export const reprocessRejectedSchema = z.object({
   notes: z.string().optional(),
 });
 
+export const batchUpdateOrdersSchema = z.object({
+  designId: z.string(),
+  newStage: z.string(),
+  totalProcessedQuantity: z.number().min(1),
+  rejectedQuantity: z.number().min(0).default(0),
+  notes: z.string().optional(),
+});
+
 export type Design = typeof designs.$inferSelect;
 export type InsertDesign = z.infer<typeof insertDesignSchema>;
 
@@ -113,6 +121,7 @@ export type Order = typeof orders.$inferSelect;
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
 export type UpdateOrderStage = z.infer<typeof updateOrderStageSchema>;
 export type ReprocessRejected = z.infer<typeof reprocessRejectedSchema>;
+export type BatchUpdateOrders = z.infer<typeof batchUpdateOrdersSchema>;
 
 // Workflow stages
 export const WORKFLOW_STAGES = [

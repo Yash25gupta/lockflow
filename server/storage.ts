@@ -1,4 +1,4 @@
-import { type Design, type InsertDesign, type CastingInventory, type InsertCastingInventory, type Customer, type InsertCustomer, type Order, type InsertOrder, type UpdateOrderStage, type ReprocessRejected } from "@shared/schema";
+import { type Design, type InsertDesign, type CastingInventory, type InsertCastingInventory, type Customer, type InsertCustomer, type Order, type InsertOrder, type UpdateOrderStage, type ReprocessRejected, type BatchUpdateOrders } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -30,6 +30,8 @@ export interface IStorage {
   createOrder(order: InsertOrder): Promise<Order>;
   updateOrder(id: string, order: Partial<Order>): Promise<Order | undefined>;
   updateOrderStage(update: UpdateOrderStage): Promise<Order | undefined>;
+  batchUpdateOrders(update: BatchUpdateOrders): Promise<Order[]>;
+  getOrdersByDesignAndStage(designId: string, stage: string): Promise<Order[]>;
   deleteOrder(id: string): Promise<boolean>;
 }
 
@@ -338,6 +340,59 @@ export class MemStorage implements IStorage {
 
   async deleteOrder(id: string): Promise<boolean> {
     return this.orders.delete(id);
+  }
+
+  async getOrdersByDesignAndStage(designId: string, stage: string): Promise<Order[]> {
+    return Array.from(this.orders.values()).filter(order => 
+      order.designId === designId && order.currentStage === stage
+    );
+  }
+
+  async batchUpdateOrders(update: BatchUpdateOrders): Promise<Order[]> {
+    const eligibleOrders = await this.getOrdersByDesignAndStage(update.designId, 
+      this.getCurrentStageForBatch(update.newStage));
+    
+    if (eligibleOrders.length === 0) {
+      return [];
+    }
+
+    // Sort orders by creation date to process older orders first
+    eligibleOrders.sort((a, b) => new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime());
+    
+    let remainingQuantity = update.totalProcessedQuantity;
+    let remainingRejected = update.rejectedQuantity;
+    const updatedOrders: Order[] = [];
+
+    for (const order of eligibleOrders) {
+      if (remainingQuantity <= 0) break;
+
+      const processableQuantity = Math.min(remainingQuantity, order.currentQuantity);
+      const orderRejected = Math.min(remainingRejected, processableQuantity);
+      const orderQuantityOut = processableQuantity - orderRejected;
+
+      // Update this order using the existing updateOrderStage logic
+      const updatedOrder = await this.updateOrderStage({
+        orderId: order.id,
+        newStage: update.newStage,
+        quantityOut: orderQuantityOut,
+        rejectedQuantity: orderRejected,
+        notes: update.notes
+      });
+
+      if (updatedOrder) {
+        updatedOrders.push(updatedOrder);
+        remainingQuantity -= processableQuantity;
+        remainingRejected -= orderRejected;
+      }
+    }
+
+    return updatedOrders;
+  }
+
+  private getCurrentStageForBatch(newStage: string): string {
+    const stages = ["casting_check", "polishing", "electroplating", "lacquer", "assembly", "dispatch", "completed"];
+    const newStageIndex = stages.indexOf(newStage);
+    return newStageIndex > 0 ? stages[newStageIndex - 1] : "casting_check";
   }
 }
 
