@@ -99,8 +99,8 @@ export default function AllOrders() {
       group.totalQuantity += order.currentQuantity;
     });
     
-    // Only return groups with more than 1 order or significant quantity
-    return Array.from(groups.values()).filter(group => group.orders.length > 1 || group.totalQuantity >= 10);
+    // Only return groups with more than 1 order
+    return Array.from(groups.values()).filter(group => group.orders.length > 1);
   };
 
   return (
