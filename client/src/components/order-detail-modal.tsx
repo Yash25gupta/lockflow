@@ -27,7 +27,7 @@ const WORKFLOW_STAGES_ARRAY = [
 ] as const;
 
 export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
-  const [quantityOut, setQuantityOut] = useState("");
+  const [quantityToProcess, setQuantityToProcess] = useState("");
   const [rejectedQuantity, setRejectedQuantity] = useState("");
   const [notes, setNotes] = useState("");
   const { toast } = useToast();
@@ -102,13 +102,22 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
   };
 
   const handleStageUpdate = () => {
-    const quantityOutNum = parseInt(quantityOut) || order.currentQuantity;
+    const quantityToProcessNum = parseInt(quantityToProcess) || 0;
     const rejectedNum = parseInt(rejectedQuantity) || 0;
 
-    if (quantityOutNum + rejectedNum > order.currentQuantity) {
+    if (quantityToProcessNum <= 0) {
       toast({
-        title: "Invalid Quantities",
-        description: "Output and rejected quantities cannot exceed current quantity.",
+        title: "Invalid Quantity",
+        description: "Please specify a quantity to process.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (quantityToProcessNum > order.currentQuantity) {
+      toast({
+        title: "Invalid Quantity",
+        description: "Quantity to process cannot exceed current available quantity.",
         variant: "destructive",
       });
       return;
@@ -117,7 +126,7 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
     updateStageMutation.mutate({
       orderId: order.id,
       newStage: nextStage,
-      quantityOut: quantityOutNum,
+      quantityToProcess: quantityToProcessNum,
       rejectedQuantity: rejectedNum,
       notes,
     });
@@ -160,7 +169,7 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
             <div className="space-y-4">
               {WORKFLOW_STAGES_ARRAY.slice(0, -1).map((stage) => {
                 const status = getStageStatus(stage);
-                const stageHistory = order.stageHistory.find(h => h.stage === stage);
+                const stageHistory = order.stageHistory?.find(h => h.stage === stage);
                 
                 return (
                   <div key={stage} className={`flex items-center p-3 rounded-lg border ${
@@ -205,17 +214,30 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
                 Move to Next Stage: {getStageDisplay(nextStage)}
               </h4>
               
+              <div className="bg-blue-50 p-4 rounded-lg mb-4">
+                <p className="text-sm text-blue-800 mb-2">
+                  <strong>Available Quantity:</strong> {order.currentQuantity} sets
+                </p>
+                <p className="text-xs text-blue-600">
+                  You can process any quantity up to the available amount. This allows for partial processing and buffer quantities.
+                </p>
+              </div>
+              
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
-                  <Label htmlFor="quantityOut">Quantity Out</Label>
+                  <Label htmlFor="quantityToProcess">Quantity to Process *</Label>
                   <Input
-                    id="quantityOut"
+                    id="quantityToProcess"
                     type="number"
-                    value={quantityOut}
-                    onChange={(e) => setQuantityOut(e.target.value)}
-                    placeholder={order.currentQuantity.toString()}
+                    value={quantityToProcess}
+                    onChange={(e) => setQuantityToProcess(e.target.value)}
+                    placeholder="Enter quantity to move forward"
                     max={order.currentQuantity}
+                    min="1"
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    This quantity will move to the next stage
+                  </p>
                 </div>
                 <div>
                   <Label htmlFor="rejectedQuantity">Rejected Quantity</Label>
@@ -226,7 +248,11 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
                     onChange={(e) => setRejectedQuantity(e.target.value)}
                     placeholder="0"
                     max={order.currentQuantity}
+                    min="0"
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Rejected items will be sent back to casting
+                  </p>
                 </div>
               </div>
               

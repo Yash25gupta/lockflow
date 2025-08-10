@@ -235,7 +235,7 @@ export default function AllOrders() {
                               />
                             </div>
                             <span className="text-xs text-gray-500 mt-1">
-                              {order.stageHistory.filter(h => h.endDate).length}/6 stages
+                              {order.stageHistory?.filter(h => h.endDate).length || 0}/6 stages
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">

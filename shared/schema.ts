@@ -89,7 +89,7 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
 export const updateOrderStageSchema = z.object({
   orderId: z.string(),
   newStage: z.string(),
-  quantityOut: z.number().min(0),
+  quantityToProcess: z.number().min(1, "Quantity to process must be at least 1"),
   rejectedQuantity: z.number().min(0).default(0),
   notes: z.string().optional(),
 });
