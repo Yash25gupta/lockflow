@@ -27,7 +27,6 @@ const WORKFLOW_STAGES_ARRAY = [
 ] as const;
 
 export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
-  const [quantityOut, setQuantityOut] = useState("");
   const [rejectedQuantity, setRejectedQuantity] = useState("");
   const [notes, setNotes] = useState("");
   const { toast } = useToast();
@@ -101,14 +100,15 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
     return "pending";
   };
 
-  const handleStageUpdate = () => {
-    const quantityOutNum = parseInt(quantityOut) || order.currentQuantity;
-    const rejectedNum = parseInt(rejectedQuantity) || 0;
+  // Auto-calculate quantity out based on current quantity minus rejected quantity
+  const rejectedNum = parseInt(rejectedQuantity) || 0;
+  const calculatedQuantityOut = order.currentQuantity - rejectedNum;
 
-    if (quantityOutNum + rejectedNum > order.currentQuantity) {
+  const handleStageUpdate = () => {
+    if (rejectedNum > order.currentQuantity) {
       toast({
-        title: "Invalid Quantities",
-        description: "Output and rejected quantities cannot exceed current quantity.",
+        title: "Invalid Quantity",
+        description: "Rejected quantity cannot exceed current quantity.",
         variant: "destructive",
       });
       return;
@@ -117,7 +117,7 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
     updateStageMutation.mutate({
       orderId: order.id,
       newStage: nextStage,
-      quantityOut: quantityOutNum,
+      quantityOut: calculatedQuantityOut,
       rejectedQuantity: rejectedNum,
       notes,
     });
@@ -207,17 +207,6 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
               
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
-                  <Label htmlFor="quantityOut">Quantity Out</Label>
-                  <Input
-                    id="quantityOut"
-                    type="number"
-                    value={quantityOut}
-                    onChange={(e) => setQuantityOut(e.target.value)}
-                    placeholder={order.currentQuantity.toString()}
-                    max={order.currentQuantity}
-                  />
-                </div>
-                <div>
                   <Label htmlFor="rejectedQuantity">Rejected Quantity</Label>
                   <Input
                     id="rejectedQuantity"
@@ -225,8 +214,22 @@ export default function OrderDetailModal({ orderId, onClose }: OrderDetailModalP
                     value={rejectedQuantity}
                     onChange={(e) => setRejectedQuantity(e.target.value)}
                     placeholder="0"
+                    min="0"
                     max={order.currentQuantity}
                   />
+                </div>
+                <div>
+                  <Label htmlFor="quantityOut">Quantity Out (Auto-calculated)</Label>
+                  <Input
+                    id="quantityOut"
+                    type="number"
+                    value={calculatedQuantityOut}
+                    disabled
+                    className="bg-gray-50"
+                  />
+                  <p className="text-sm text-gray-600 mt-1">
+                    Current Quantity ({order.currentQuantity}) - Rejected ({rejectedNum}) = {calculatedQuantityOut}
+                  </p>
                 </div>
               </div>
               
