@@ -297,19 +297,18 @@ export class MemStorage implements IStorage {
     const order = this.orders.get(update.orderId);
     if (!order) return undefined;
 
-    // Calculate remaining quantity after processing and rejections
-    const remainingQuantity = order.currentQuantity - update.quantityToProcess - update.rejectedQuantity;
+    const newQuantity = order.currentQuantity - update.rejectedQuantity;
     const newRejectedTotal = order.rejectedQuantity + update.rejectedQuantity;
 
     // Update stage history
-    const updatedHistory = [...(order.stageHistory || [])];
+    const updatedHistory = [...order.stageHistory];
     const currentStageIndex = updatedHistory.findIndex(h => h.stage === order.currentStage && !h.endDate);
     
     if (currentStageIndex >= 0) {
       updatedHistory[currentStageIndex] = {
         ...updatedHistory[currentStageIndex],
         endDate: new Date().toISOString(),
-        quantityOut: update.quantityToProcess,
+        quantityOut: update.quantityOut,
         rejectedQuantity: update.rejectedQuantity,
         notes: update.notes
       };
@@ -320,14 +319,14 @@ export class MemStorage implements IStorage {
       updatedHistory.push({
         stage: update.newStage,
         startDate: new Date().toISOString(),
-        quantityIn: update.quantityToProcess
+        quantityIn: update.quantityOut
       });
     }
 
     const updatedOrder: Order = {
       ...order,
       currentStage: update.newStage,
-      currentQuantity: update.quantityToProcess,
+      currentQuantity: update.quantityOut,
       rejectedQuantity: newRejectedTotal,
       stageHistory: updatedHistory,
       completedDate: update.newStage === "completed" ? new Date() : null
