@@ -36,6 +36,7 @@ export default function DesignCatalog() {
       name: "",
       description: "",
       category: "",
+      finish: "Standard",
       specifications: {},
     },
   });
@@ -205,6 +206,34 @@ export default function DesignCatalog() {
 
                   <FormField
                     control={form.control}
+                    name="finish"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Finish *</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select finish type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="Standard">Standard</SelectItem>
+                            <SelectItem value="Chrome">Chrome</SelectItem>
+                            <SelectItem value="Nickel">Nickel</SelectItem>
+                            <SelectItem value="Black">Black</SelectItem>
+                            <SelectItem value="Antique Bronze">Antique Bronze</SelectItem>
+                            <SelectItem value="Brass">Brass</SelectItem>
+                            <SelectItem value="Satin Nickel">Satin Nickel</SelectItem>
+                            <SelectItem value="Oil Rubbed Bronze">Oil Rubbed Bronze</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
                     name="description"
                     render={({ field }) => (
                       <FormItem>
@@ -343,6 +372,7 @@ export default function DesignCatalog() {
                       <div className="flex-1">
                         <CardTitle className="text-lg">{design.name}</CardTitle>
                         <p className="text-sm text-gray-600 mt-1">{design.category}</p>
+                        <p className="text-xs text-gray-500 mt-1">Finish: {design.finish}</p>
                       </div>
                       <Badge className={stockStatus.color}>
                         {stockStatus.label}

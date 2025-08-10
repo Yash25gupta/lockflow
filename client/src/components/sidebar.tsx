@@ -6,6 +6,7 @@ import {
   List, 
   Warehouse, 
   Palette, 
+  Users,
   BarChart3,
   Settings,
   Menu,
@@ -19,6 +20,7 @@ const navigation = [
   { name: "All Orders", href: "/orders", icon: List },
   { name: "Casting Inventory", href: "/casting-inventory", icon: Warehouse },
   { name: "Design Catalog", href: "/design-catalog", icon: Palette },
+  { name: "Customers", href: "/customers", icon: Users },
   { name: "Reports", href: "/reports", icon: BarChart3 },
 ];
 

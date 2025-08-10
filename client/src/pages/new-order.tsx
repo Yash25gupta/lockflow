@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { insertOrderSchema, type InsertOrder, type Design } from "@shared/schema";
+import { insertOrderSchema, type InsertOrder, type Design, type Customer } from "@shared/schema";
 import { useLocation } from "wouter";
 import { Plus } from "lucide-react";
 
@@ -20,6 +20,10 @@ export default function NewOrder() {
 
   const { data: designs = [], isLoading: designsLoading } = useQuery<Design[]>({
     queryKey: ["/api/designs"],
+  });
+
+  const { data: customers = [], isLoading: customersLoading } = useQuery<Customer[]>({
+    queryKey: ["/api/customers"],
   });
 
   const form = useForm<InsertOrder>({
@@ -92,10 +96,31 @@ export default function NewOrder() {
                       name="customerName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Customer Name *</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter customer name" {...field} />
-                          </FormControl>
+                          <FormLabel>Customer *</FormLabel>
+                          <Select 
+                            onValueChange={(value) => {
+                              const customer = customers.find(c => c.name === value);
+                              if (customer) {
+                                field.onChange(value);
+                                form.setValue("customerLocation", customer.location || "");
+                                form.setValue("customerContact", customer.contact || "");
+                              }
+                            }} 
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a customer" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {customers.map((customer) => (
+                                <SelectItem key={customer.id} value={customer.name}>
+                                  {customer.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -108,7 +133,7 @@ export default function NewOrder() {
                         <FormItem>
                           <FormLabel>Location</FormLabel>
                           <FormControl>
-                            <Input placeholder="City, State" {...field} />
+                            <Input placeholder="Auto-filled from customer" {...field} disabled />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -122,7 +147,7 @@ export default function NewOrder() {
                         <FormItem>
                           <FormLabel>Contact Number</FormLabel>
                           <FormControl>
-                            <Input placeholder="+91 XXXXX XXXXX" {...field} />
+                            <Input placeholder="Auto-filled from customer" {...field} disabled />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

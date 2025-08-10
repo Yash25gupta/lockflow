@@ -10,6 +10,7 @@ import NewOrder from "@/pages/new-order";
 import AllOrders from "@/pages/all-orders";
 import CastingInventory from "@/pages/casting-inventory";
 import DesignCatalog from "@/pages/design-catalog";
+import Customers from "@/pages/customers";
 import Reports from "@/pages/reports";
 import NotFound from "@/pages/not-found";
 import { useState } from "react";
@@ -22,6 +23,7 @@ function Router() {
       <Route path="/orders" component={AllOrders} />
       <Route path="/casting-inventory" component={CastingInventory} />
       <Route path="/design-catalog" component={DesignCatalog} />
+      <Route path="/customers" component={Customers} />
       <Route path="/reports" component={Reports} />
       <Route component={NotFound} />
     </Switch>

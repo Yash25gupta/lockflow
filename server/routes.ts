@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertDesignSchema, insertOrderSchema, insertCastingInventorySchema, updateOrderStageSchema } from "@shared/schema";
+import { insertDesignSchema, insertOrderSchema, insertCastingInventorySchema, insertCustomerSchema, updateOrderStageSchema, reprocessRejectedSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Designs
@@ -103,6 +103,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(inventory);
     } catch (error) {
       res.status(400).json({ message: "Invalid inventory data" });
+    }
+  });
+
+  app.post("/api/casting-inventory/reprocess", async (req, res) => {
+    try {
+      const validatedData = reprocessRejectedSchema.parse(req.body);
+      const inventory = await storage.reprocessRejectedToCasting(validatedData);
+      if (!inventory) {
+        return res.status(404).json({ message: "Design inventory not found" });
+      }
+      res.json(inventory);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid reprocess data" });
+    }
+  });
+
+  // Customers
+  app.get("/api/customers", async (req, res) => {
+    try {
+      const customers = await storage.getCustomers();
+      res.json(customers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch customers" });
+    }
+  });
+
+  app.get("/api/customers/:id", async (req, res) => {
+    try {
+      const customer = await storage.getCustomer(req.params.id);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch customer" });
+    }
+  });
+
+  app.post("/api/customers", async (req, res) => {
+    try {
+      const validatedData = insertCustomerSchema.parse(req.body);
+      const customer = await storage.createCustomer(validatedData);
+      res.status(201).json(customer);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid customer data" });
+    }
+  });
+
+  app.put("/api/customers/:id", async (req, res) => {
+    try {
+      const validatedData = insertCustomerSchema.partial().parse(req.body);
+      const customer = await storage.updateCustomer(req.params.id, validatedData);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid customer data" });
+    }
+  });
+
+  app.delete("/api/customers/:id", async (req, res) => {
+    try {
+      const success = await storage.deleteCustomer(req.params.id);
+      if (!success) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete customer" });
     }
   });
 

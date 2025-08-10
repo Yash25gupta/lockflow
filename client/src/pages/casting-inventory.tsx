@@ -1,15 +1,21 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Warehouse, AlertTriangle, Edit, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Warehouse, AlertTriangle, Edit, Plus, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { CastingInventory, Design } from "@shared/schema";
+import { reprocessRejectedSchema, type CastingInventory, type Design, type ReprocessRejected } from "@shared/schema";
 
 export default function CastingInventory() {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -17,6 +23,7 @@ export default function CastingInventory() {
     stockQuantity: 0,
     reorderLevel: 0
   });
+  const [isReprocessModalOpen, setIsReprocessModalOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -49,6 +56,37 @@ export default function CastingInventory() {
     },
   });
 
+  const reprocessRejectedForm = useForm<ReprocessRejected>({
+    resolver: zodResolver(reprocessRejectedSchema),
+    defaultValues: {
+      designId: "",
+      rejectedQuantity: 1,
+      notes: "",
+    },
+  });
+
+  const reprocessRejectedMutation = useMutation({
+    mutationFn: async (data: ReprocessRejected) => {
+      return apiRequest("POST", "/api/casting-inventory/reprocess", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/casting-inventory"] });
+      toast({
+        title: "Rejected Stock Reprocessed",
+        description: "Rejected stock has been added back to casting inventory for reprocessing.",
+      });
+      setIsReprocessModalOpen(false);
+      reprocessRejectedForm.reset();
+    },
+    onError: () => {
+      toast({
+        title: "Reprocessing Failed",
+        description: "Failed to reprocess rejected stock. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const getDesignInfo = (designId: string) => {
     return designs.find(d => d.id === designId);
   };
@@ -71,6 +109,10 @@ export default function CastingInventory() {
   const handleEditCancel = () => {
     setEditingId(null);
     setEditValues({ stockQuantity: 0, reorderLevel: 0 });
+  };
+
+  const onReprocessSubmit = (data: ReprocessRejected) => {
+    reprocessRejectedMutation.mutate(data);
   };
 
   const getStockStatus = (item: CastingInventory) => {
@@ -99,10 +141,109 @@ export default function CastingInventory() {
             <h2 className="text-xl sm:text-2xl font-bold text-secondary">Casting Inventory</h2>
             <p className="text-gray-600 mt-1 text-sm sm:text-base">Manage casting stock levels and availability</p>
           </div>
-          <Button className="bg-primary hover:bg-primary-dark text-white w-full sm:w-auto">
-            <Plus className="mr-2" size={16} />
-            Order Casting
-          </Button>
+          <div className="flex space-x-3">
+            <Dialog open={isReprocessModalOpen} onOpenChange={setIsReprocessModalOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="w-full sm:w-auto">
+                  <RotateCcw className="mr-2" size={16} />
+                  Reprocess Rejected
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Reprocess Rejected Stock</DialogTitle>
+                </DialogHeader>
+                <Form {...reprocessRejectedForm}>
+                  <form onSubmit={reprocessRejectedForm.handleSubmit(onReprocessSubmit)} className="space-y-4">
+                    <FormField
+                      control={reprocessRejectedForm.control}
+                      name="designId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Design *</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select design" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {designs.map((design) => (
+                                <SelectItem key={design.id} value={design.id}>
+                                  {design.name} ({design.finish})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={reprocessRejectedForm.control}
+                      name="rejectedQuantity"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Rejected Quantity *</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              min="1" 
+                              placeholder="Enter quantity" 
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={reprocessRejectedForm.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Notes</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Optional notes about the rejection reason"
+                              rows={3}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex justify-end space-x-3 pt-4">
+                      <Button 
+                        type="button" 
+                        variant="outline"
+                        onClick={() => setIsReprocessModalOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={reprocessRejectedMutation.isPending}
+                        className="bg-primary hover:bg-primary-dark"
+                      >
+                        {reprocessRejectedMutation.isPending ? "Processing..." : "Reprocess Stock"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+            
+            <Button className="bg-primary hover:bg-primary-dark text-white w-full sm:w-auto">
+              <Plus className="mr-2" size={16} />
+              Order Casting
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -216,6 +357,7 @@ export default function CastingInventory() {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock Quantity</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reserved</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Available</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rejected Stock</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reorder Level</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Updated</th>
@@ -258,6 +400,9 @@ export default function CastingInventory() {
                             <span className={`text-sm font-medium ${availableStock <= 0 ? 'text-red-600' : availableStock <= item.reorderLevel ? 'text-yellow-600' : 'text-green-600'}`}>
                               {availableStock}
                             </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-orange-600 font-medium">
+                            {item.rejectedStock || 0}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             {isEditing ? (

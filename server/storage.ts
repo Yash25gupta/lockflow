@@ -1,4 +1,4 @@
-import { type Design, type InsertDesign, type CastingInventory, type InsertCastingInventory, type Order, type InsertOrder, type UpdateOrderStage } from "@shared/schema";
+import { type Design, type InsertDesign, type CastingInventory, type InsertCastingInventory, type Customer, type InsertCustomer, type Order, type InsertOrder, type UpdateOrderStage, type ReprocessRejected } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -13,7 +13,15 @@ export interface IStorage {
   getCastingInventory(): Promise<CastingInventory[]>;
   getCastingInventoryByDesign(designId: string): Promise<CastingInventory | undefined>;
   createCastingInventory(inventory: InsertCastingInventory): Promise<CastingInventory>;
-  updateCastingInventory(id: string, inventory: Partial<InsertCastingInventory>): Promise<CastingInventory | undefined>;
+  updateCastingInventory(id: string, inventory: Partial<CastingInventory>): Promise<CastingInventory | undefined>;
+  reprocessRejectedToCasting(data: ReprocessRejected): Promise<CastingInventory | undefined>;
+  
+  // Customers
+  getCustomers(): Promise<Customer[]>;
+  getCustomer(id: string): Promise<Customer | undefined>;
+  createCustomer(customer: InsertCustomer): Promise<Customer>;
+  updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer | undefined>;
+  deleteCustomer(id: string): Promise<boolean>;
   
   // Orders
   getOrders(): Promise<Order[]>;
@@ -28,12 +36,14 @@ export interface IStorage {
 export class MemStorage implements IStorage {
   private designs: Map<string, Design>;
   private castingInventory: Map<string, CastingInventory>;
+  private customers: Map<string, Customer>;
   private orders: Map<string, Order>;
   private orderCounter: number;
 
   constructor() {
     this.designs = new Map();
     this.castingInventory = new Map();
+    this.customers = new Map();
     this.orders = new Map();
     this.orderCounter = 1;
     
@@ -49,28 +59,60 @@ export class MemStorage implements IStorage {
         name: "Premium Lever Handle",
         description: "High-quality lever handle with premium finish",
         category: "Lever Handle",
-        specifications: { material: "Brass", finish: "Chrome" }
+        finish: "Chrome",
+        specifications: { material: "Brass", dimensions: "150mm x 50mm" }
       },
       {
         id: randomUUID(),
         name: "Standard Deadbolt",
         description: "Standard security deadbolt lock",
         category: "Deadbolt",
-        specifications: { material: "Steel", finish: "Nickel" }
+        finish: "Nickel",
+        specifications: { material: "Steel", boltLength: "25mm" }
       },
       {
         id: randomUUID(),
         name: "Security Deadbolt Pro",
         description: "High-security deadbolt with advanced features",
         category: "Deadbolt",
-        specifications: { material: "Hardened Steel", finish: "Black" }
+        finish: "Black",
+        specifications: { material: "Hardened Steel", boltLength: "32mm" }
       },
       {
         id: randomUUID(),
         name: "Antique Style",
         description: "Traditional antique-style mortice lock",
         category: "Antique",
-        specifications: { material: "Brass", finish: "Antique Bronze" }
+        finish: "Antique Bronze",
+        specifications: { material: "Brass", style: "Victorian" }
+      }
+    ];
+
+    // Create default customers
+    const customers = [
+      {
+        id: randomUUID(),
+        name: "ABC Construction Ltd",
+        location: "Mumbai, Maharashtra",
+        contact: "+91 98765 43210",
+        email: "orders@abcconstruction.com",
+        createdAt: new Date()
+      },
+      {
+        id: randomUUID(),
+        name: "XYZ Builders",
+        location: "Delhi, NCR",
+        contact: "+91 87654 32109",
+        email: "procurement@xyzbuilders.in",
+        createdAt: new Date()
+      },
+      {
+        id: randomUUID(),
+        name: "Modern Homes Pvt Ltd",
+        location: "Bangalore, Karnataka",
+        contact: "+91 76543 21098",
+        email: "purchase@modernhomes.co.in",
+        createdAt: new Date()
       }
     ];
 
@@ -84,9 +126,14 @@ export class MemStorage implements IStorage {
         stockQuantity: Math.floor(Math.random() * 200) + 50,
         reservedQuantity: 0,
         reorderLevel: 20,
+        rejectedStock: 0,
         lastUpdated: new Date()
       };
       this.castingInventory.set(inventory.id, inventory);
+    });
+
+    customers.forEach(customer => {
+      this.customers.set(customer.id, customer);
     });
   }
 
@@ -139,7 +186,7 @@ export class MemStorage implements IStorage {
     return inventory;
   }
 
-  async updateCastingInventory(id: string, updateData: Partial<InsertCastingInventory>): Promise<CastingInventory | undefined> {
+  async updateCastingInventory(id: string, updateData: Partial<CastingInventory>): Promise<CastingInventory | undefined> {
     const existing = this.castingInventory.get(id);
     if (!existing) return undefined;
     
@@ -150,6 +197,55 @@ export class MemStorage implements IStorage {
     };
     this.castingInventory.set(id, updated);
     return updated;
+  }
+
+  async reprocessRejectedToCasting(data: ReprocessRejected): Promise<CastingInventory | undefined> {
+    const inventory = Array.from(this.castingInventory.values()).find(inv => inv.designId === data.designId);
+    if (!inventory) return undefined;
+
+    // Add rejected quantity back to casting stock for reprocessing
+    const updated = {
+      ...inventory,
+      stockQuantity: inventory.stockQuantity + data.rejectedQuantity,
+      rejectedStock: inventory.rejectedStock + data.rejectedQuantity,
+      lastUpdated: new Date()
+    };
+
+    this.castingInventory.set(inventory.id, updated);
+    return updated;
+  }
+
+  // Customers
+  async getCustomers(): Promise<Customer[]> {
+    return Array.from(this.customers.values());
+  }
+
+  async getCustomer(id: string): Promise<Customer | undefined> {
+    return this.customers.get(id);
+  }
+
+  async createCustomer(insertCustomer: InsertCustomer): Promise<Customer> {
+    const id = randomUUID();
+    const customer: Customer = { 
+      ...insertCustomer, 
+      id,
+      createdAt: new Date()
+    };
+    this.customers.set(id, customer);
+    return customer;
+  }
+
+  async updateCustomer(id: string, updateData: Partial<InsertCustomer>): Promise<Customer | undefined> {
+    const existing = this.customers.get(id);
+    if (!existing) return undefined;
+    
+    const updated = { ...existing, ...updateData };
+    this.customers.set(id, updated);
+    return updated;
+  }
+
+  async deleteCustomer(id: string): Promise<boolean> {
+    return this.customers.delete(id);
   }
 
   // Orders
